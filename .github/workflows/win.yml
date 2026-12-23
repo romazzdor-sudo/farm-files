@@ -4,7 +4,7 @@ jobs:
   win:
     runs-on: windows-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { dir: ['', 'C:\Игры и прочее'] } }
+    strategy: { fail-fast: false, matrix: { include: [{ dir: '', fps: '' }, { dir: 'C:\Игры и прочее', fps: '4' }] } }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
@@ -12,7 +12,7 @@ jobs:
         with: { node-version: 22 }
       - run: gh release download test --dir dl --repo ${{ github.repository }}
         env: { GH_TOKEN: '${{ github.token }}' }
-      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}'
+      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}' -Fps '${{ matrix.fps }}'
         shell: pwsh
       - if: always()
         uses: actions/upload-artifact@v7

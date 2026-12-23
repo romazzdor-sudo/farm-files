@@ -1,4 +1,4 @@
-﻿param([string]$Dir = '')
+﻿param([string]$Dir = '', [string]$Fps = '')
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0
 function Check($name, $ok) { if ($ok) { Write-Host "OK   $name" } else { Write-Host "FAIL $name"; $script:fail++ } }
@@ -12,16 +12,16 @@ $r = Reg; Write-Host "в системе: $($r.DisplayName) $($r.DisplayVersion)"
 Check 'старая версия 3.0.80 установлена' ((Test-Path $exe) -and $r.DisplayVersion -eq '3.0.80'); if ($Dir) { Check 'папка та, что выбрали' ($app -like "$Dir*") }
 Check 'ярлык в Пуске' (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Ферма Миссис Пимпл.lnk")
 # ярлык на рабочем столе ставит последняя страница установщика (в тихом режиме её нет) — делаем такой же
-$desk = [Environment]::GetFolderPath('Desktop'); $lnk = "$desk\Ферма Миссис Пимпл.lnk"; $w = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk); $w.TargetPath = $exe; $w.Save()
+$desk = [Environment]::GetFolderPath('Desktop'); $lnk = "$desk\Ферма Миссис Пимпл.lnk"; $w = (New-Object -ComObject WScript.Shell).CreateShortcut("$desk\farm.lnk"); $w.TargetPath = $exe; $w.Save(); Rename-Item "$desk\farm.lnk" "Ферма Миссис Пимпл.lnk"; Check 'ярлык на рабочем столе создан' (Test-Path $lnk)
 # 2. кладём ферму, открываем игру; «страница загрузок» — на этом же компьютере
 $data = "$env:APPDATA\Миссис Пимпл"; New-Item -ItemType Directory -Force $data | Out-Null; Copy-Item t\farm.json "$data\ферма.json"
 $y = "$app\resources\app-update.yml"; Write-Host (Get-Content $y -Raw); (Get-Content $y -Raw) -replace 'url: .*', 'url: http://127.0.0.1:8791' | Set-Content $y -NoNewline
 Start-Process node -ArgumentList 't\srv.js', 'dl' -WindowStyle Hidden
 Write-Host "в запасе у установщика: $((Get-ChildItem "$env:LOCALAPPDATA\mrs-pimple-updater" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $([int]($_.Length/1MB)) МБ" }) -join ', ')"
-Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; node t\drive.mjs old $out; Start-Sleep 2; Screen 'экран_обновляет'
+Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; $env:FPS = $Fps; node t\drive.mjs old $out; Start-Sleep 2; Screen 'экран_обновляет'
 # 3. ждём, пока игра закроется, обновится и откроется сама
 $t = Get-Date; $ver = ''; for ($i = 0; $i -lt 240; $i++) { Start-Sleep 1; try { $ver = (Get-Content "$app\resources\app\package.json" -Raw -ErrorAction Stop | ConvertFrom-Json).version } catch { $ver = '' }; if ($ver -eq '3.0.81' -and (Get-Process MrsPimple -ErrorAction SilentlyContinue)) { break } }
-Write-Host "обновление заняло $([int]((Get-Date) - $t).TotalSeconds) с"; Write-Host "скачано: $((Invoke-WebRequest http://127.0.0.1:8791/sum -UseBasicParsing).Content)"
+Write-Host "обновление заняло $([int]((Get-Date) - $t).TotalSeconds) с"; Write-Host "скачано: $([Text.Encoding]::UTF8.GetString((Invoke-WebRequest http://127.0.0.1:8791/sum -UseBasicParsing).RawContentStream.ToArray()))"
 Check 'файлы новой версии 3.0.81' ($ver -eq '3.0.81'); Check 'игра сама открылась' ([bool](Get-Process MrsPimple -ErrorAction SilentlyContinue)); Check 'в системе версия 3.0.81' ((Reg).DisplayVersion -eq '3.0.81')
 Check 'папка не изменилась' ((Split-Path (((Reg).UninstallString -split '"')[1])) -eq $app)
 Start-Sleep 25; Screen 'экран_после'

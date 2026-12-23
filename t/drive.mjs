@@ -16,8 +16,9 @@ await ev(`document.querySelector('#sp_row .btn')?.click(); hideSplash(true); 1`)
 if (step === 'old') {
   for (let i = 0; i < 60 && await ev('updOpen()') !== true; i++) await sl(1000);
   console.log('табличка:', await state(), '|', await ev(`$('upd_t').textContent+' / '+$('upd_n').innerText`)); await shot('old_3_табличка');
-  await ev('S.coins=9876; 1'); await ev(`$('upd_go').click(); 1`);
-  for (let i = 0; i < 400; i++) { const s = await ev('UPD.st+" "+Math.floor(UPD.pc)'); if (s === undefined || !String(s).startsWith('load')) { console.log('после загрузки:', s); break; } if (i % 10 === 0) console.log('  ', s); await sl(500); }
+  if (process.env.FPS) { await ev('app.ticker.maxFPS=' + process.env.FPS + '; 1'); console.log('кадров в секунду не больше', process.env.FPS); }
+  await ev('S.coins=9876; 1'); await ev(`$('upd_go').click(); 1`); const t0 = Date.now(); let again = 0;
+  for (let i = 0; i < 1200; i++) { const s = await ev('UPD.st+" "+Math.floor(UPD.pc)'); if (String(s).startsWith('fail') && again < 2) { again++; console.log('не скачалось, жму «Ещё раз»', s); await ev(`$('upd_go').click(); 1`); await sl(1000); continue; } if (s === undefined || !String(s).startsWith('load')) { console.log('после загрузки:', s, Math.round((Date.now() - t0) / 1000) + ' с'); break; } if (i % 20 === 0) console.log('  ', s); await sl(500); }
   await shot('old_4_ставит'); console.log('ошибки игры:', errs.length, errs.slice(0, 3).join(' | '));
 } else {
   await sl(9000); console.log('само предложило:', await state()); await ev('openLang(false); 1'); await sl(600); await shot('new_3_настройки'); await ev(`$('l_upd').click(); 1`); await sl(4000);
