@@ -1,0 +1,19 @@
+name: win
+on: workflow_dispatch
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { dir: ['', 'C:\Игры и прочее'] } }
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: gh release download test --dir dl --repo ${{ github.repository }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}'
+        shell: pwsh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "out-${{ strategy.job-index }}", path: out }
