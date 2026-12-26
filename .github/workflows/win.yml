@@ -2,17 +2,28 @@ name: win
 on: workflow_dispatch
 jobs:
   win:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { include: [{ dir: '', fps: '' }, { dir: 'C:\Игры и прочее', fps: '4' }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    continue-on-error: ${{ matrix.os == 'windows-11-arm' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, dir: '', fps: '', gui: 1 }
+          - { os: windows-latest, dir: 'C:\Игры и прочее', fps: '4', gui: 0 }
+          - { os: windows-11-arm, dir: '', fps: '', gui: 1 }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: gh release download test --dir dl --repo ${{ github.repository }}
+      - run: |
+          gh release download test --dir dl --repo ${{ github.repository }} --pattern "*3.0.81*"
+          gh release download test-82 --dir dl --repo ${{ github.repository }}
+          Get-ChildItem dl | Select-Object Name, Length
         env: { GH_TOKEN: '${{ github.token }}' }
-      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}' -Fps '${{ matrix.fps }}'
+        shell: pwsh
+      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}' -Fps '${{ matrix.fps }}' -Gui ${{ matrix.gui }}
         shell: pwsh
       - if: always()
         uses: actions/upload-artifact@v7
