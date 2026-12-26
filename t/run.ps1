@@ -27,6 +27,7 @@ Write-Host "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption), про�
 
 # 0. новая версия на чистом компьютере, с окнами установщика — как у человека
 if ($Gui) {
+  Get-Process WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OOBENetworkConnectionFlow -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 3
   $t = Get-Date; Start-Process "dl\MrsPimple-Setup-$New.exe" | Out-Null; $seen = $false; $n = 1
   for ($i = 0; $i -lt 400; $i++) { Start-Sleep 1; $w = Get-Process | Where-Object { $_.ProcessName -like 'MrsPimple-Setup*' -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if (-not $w) { if ($seen -and $n -gt 2) { break } else { continue } }
@@ -76,10 +77,11 @@ Kill-Game; Write-Host '--- журнал'; Get-Content "$data\обновлени�
 
 # 5. сама игра на Windows: снимки на экране ноутбука, случайные щелчки, все окна
 Write-Host "экран 1920x1080: код $([W]::Res(1920, 1080)), стало $([Windows.Forms.SystemInformation]::VirtualScreen.Size)"
-$S = @(@('look', "const OUT='$($out -replace '\\', '/')/';", 'farm18', 1200), @('monkey', 'const SEED=171, N=1200;', 'farm18', 900), @('windows', 'const SEED=1, N=1;', 'farm', 1200)); if (-not $Gui) { $S = @(@('monkey', 'const SEED=172, N=1200;', 'farm', 900), @('monkey', 'const SEED=5, N=1200;', '', 900)) }
+$S = @(@('look', "const OUT='$($out -replace '\\', '/')/';", 'farm18', 1200), @('slow', 'const FPS=60, SEK=40;', 'farm18', 400), @('monkey', 'const SEED=171, N=1200;', 'farm18', 900), @('windows', 'const SEED=1, N=1;', 'farm', 1500)); if (-not $Gui) { $S = @(@('slow', 'const FPS=60, SEK=40;', 'farm', 400), @('monkey', 'const SEED=172, N=1200;', 'farm', 900), @('monkey', 'const SEED=5, N=1200;', '', 900)) }
 $j = 0; foreach ($k in $S) { $j++; $d = "$env:RUNNER_TEMP\$($k[0])$j"; New-Item -ItemType Directory -Force $d | Out-Null; if ($k[2]) { Copy-Item "t\$($k[2]).json" "$d\ферма.json" }; Set-Content "$d\s.js" ($k[1] + "`n" + (Get-Content "t\$($k[0]).js" -Raw -Encoding UTF8)) -Encoding UTF8
   $env:MRS_SHOT = "$out\игра_$($k[0])$j.png"; $env:MRS_SCRIPT = "$d\s.js"; $env:MRS_DATA = $d; $env:MRS_W = 1536; $env:MRS_H = 864; $t = Get-Date; $q = Start-Process $exe -ArgumentList '--force-device-scale-factor=1.25' -PassThru -RedirectStandardOutput "$d\o.txt"; $done = $q.WaitForExit($k[3] * 1000); if (-not $done) { Kill-Game }
-  $o = (Get-Content "$d\o.txt" -Encoding UTF8 | Where-Object { $_ -match 'РЕЗУЛЬТАТ|ОШИБКА' }) -join ' '; Write-Host "$($k[0]) ($([int]((Get-Date) - $t).TotalSeconds) с): $($o.Substring(0, [Math]::Min(3000, $o.Length)))"; Check "сценарий $($k[0]) дошёл до конца" ($o -match 'РЕЗУЛЬТАТ') }
+  $o = (Get-Content "$d\o.txt" -Encoding UTF8 | Where-Object { $_ -match 'РЕЗУЛЬТАТ|ОШИБКА' }) -join ' '; Write-Host "$($k[0]) ($([int]((Get-Date) - $t).TotalSeconds) с): $($o.Substring(0, [Math]::Min(3000, $o.Length)))"; $r = $null; try { $r = ((Get-Content "$d\o.txt" -Encoding UTF8 | Where-Object { $_ -match 'РЕЗУЛЬТАТ ' } | Select-Object -First 1) -replace '^.*?РЕЗУЛЬТАТ ', '') | ConvertFrom-Json } catch { }
+  Check "сценарий $($k[0]) дошёл до конца" ($null -ne $r); $n = @(@($r.err) + @($r.errs) + @($r.bad) + @($r.untr) + @($r.stretch) | Where-Object { $_ }); if ($n.Count) { Write-Host "  замечания: $(($n | Select-Object -First 12) -join ' | ')" }; Check "$($k[0]): без замечаний" ($n.Count -eq 0) }
 'MRS_SHOT', 'MRS_SCRIPT', 'MRS_DATA' | ForEach-Object { Remove-Item "env:$_" }
 
 # 6. удаление: игра уходит, ферма остаётся
