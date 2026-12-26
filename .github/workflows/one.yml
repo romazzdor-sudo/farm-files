@@ -1,0 +1,20 @@
+name: one
+on:
+  workflow_dispatch:
+    inputs:
+      name: { description: 'look, slow, monkey, windows', default: 'look' }
+jobs:
+  one:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      - run: gh release download test-82 --dir dl --pattern "*.exe" --repo ${{ github.repository }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        shell: pwsh
+      - run: ./t/one.ps1 -Name '${{ inputs.name }}'
+        shell: pwsh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: out-one, path: out }
