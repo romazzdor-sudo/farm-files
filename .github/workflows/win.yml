@@ -12,6 +12,7 @@ jobs:
           - { os: windows-latest, dir: '', fps: '', gui: 1 }
           - { os: windows-latest, dir: 'C:\Игры и прочее', fps: '4', gui: 0 }
           - { os: windows-11-arm, dir: '', fps: '', gui: 1 }
+          - { os: windows-latest, dir: '', fps: '', gui: 0, url: 'https://github.com/${{ github.repository }}/releases/download/v3.0.83' }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +24,7 @@ jobs:
           Get-ChildItem dl | Select-Object Name, Length
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
-      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}' -Fps '${{ matrix.fps }}' -Gui ${{ matrix.gui }}
+      - run: ./t/run.ps1 -Dir '${{ matrix.dir }}' -Fps '${{ matrix.fps }}' -Gui ${{ matrix.gui }} -Url '${{ matrix.url }}'
         shell: pwsh
       - if: always()
         uses: actions/upload-artifact@v7

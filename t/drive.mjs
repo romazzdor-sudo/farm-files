@@ -9,6 +9,8 @@ const call = (method, params = {}) => new Promise(r => { const n = ++id; wait.se
 const ev = async e => { const r = await call('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.result?.exceptionDetails ? 'ОШИБКА ' + (r.result.exceptionDetails.exception?.description || '') : r.result?.result?.value; };
 const shot = async n => { const r = await call('Page.captureScreenshot', { format: 'png' }); if (r.result?.data) fs.writeFileSync(out + '/' + n + '.png', Buffer.from(r.result.data, 'base64')); };
 await call('Runtime.enable'); await call('Page.enable');
+// жмём как человек: кнопка должна быть на экране и ничем не закрыта
+const press = async (b, name) => { const r = await ev(`(()=>{const b=$('${b}');if(!b)return 'такой кнопки нет';const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!e||(e!==b&&!b.contains(e)))return 'не дотянуться';b.click();return 'нажата'})()`); console.log('кнопка «' + name + '»:', r); return r === 'нажата'; };
 const state = () => ev(`JSON.stringify({ver:UPD.ver,can:UPD.can,st:UPD.st,open:updOpen(),coins:S.coins,lvl:S.level,objs:S.objs.length,saved:S.ver})`);
 for (let i = 0; i < 90; i++) { const v = await ev(`typeof S!=='undefined'&&typeof UPD!=='undefined'&&!!UPD.ver`); if (v === true) break; await sl(1000); }
 console.log(step, 'открыта:', await state()); console.log('видеокарта:', await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl');const e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):String(!!g)})()`)); await shot(step + '_1_заставка');
@@ -23,12 +25,12 @@ if (step === 'fresh') {                                      // первый з�
 }
 await ev(`document.querySelector('#sp_row .btn')?.click(); hideSplash(true); 1`); await sl(2500); await shot(step + '_2_ферма');
 if (step === 'old') {
-  for (let i = 0; i < 60 && await ev('updOpen()') !== true; i++) await sl(1000);
+  for (let i = 0; i < 90 && await ev('updOpen()') !== true; i++) { if (await ev(`typeof backOpen!=='undefined'&&backOpen`) === true) { await sl(1500); await shot('old_2_встреча'); await press('bk_ok', 'За дело!'); } await sl(1000); }   // «Добрый день!» закрывает сама, после него игра предлагает обновиться
   console.log('табличка:', await state(), '|', await ev(`$('upd_t').textContent+' / '+$('upd_n').innerText`)); await shot('old_3_табличка');
   if (process.env.FPS) { await ev('app.ticker.maxFPS=' + process.env.FPS + '; 1'); console.log('кадров в секунду не больше', process.env.FPS); }
-  await ev('S.coins=9876; 1'); await ev(`$('upd_go').click(); 1`); const t0 = Date.now(); let again = 0;
-  for (let i = 0; i < 2600; i++) { const s = await ev('UPD.st+" "+Math.floor(UPD.pc)'); if (String(s).startsWith('fail') && again < 2) { again++; console.log('не скачалось, жму «Ещё раз»', s); await ev(`$('upd_go').click(); 1`); await sl(1000); continue; } if (s === undefined || !String(s).startsWith('load')) { console.log('после загрузки:', s, Math.round((Date.now() - t0) / 1000) + ' с'); break; } if (i % 60 === 0) console.log('  ', s); await sl(500); }
-  await shot('old_4_ставит'); console.log('ошибки игры:', errs.length, errs.slice(0, 3).join(' | '));
+  await ev('S.coins=9876; 1'); if (!await press('upd_go', 'Обновить')) { console.log('ОБНОВЛЕНИЕ НЕ НАЧАТЬ'); process.exit(2); } const t0 = Date.now(); let again = 0, last;
+  for (let i = 0; i < 2600; i++) { const s = last = await ev('UPD.st+" "+Math.floor(UPD.pc)'); if (String(s).startsWith('fail') && again < 2) { again++; console.log('не скачалось, жму «Ещё раз»', s); await press('upd_go', 'Ещё раз'); await sl(1000); continue; } if (s === undefined || !String(s).startsWith('load')) { console.log('после загрузки:', s, Math.round((Date.now() - t0) / 1000) + ' с'); break; } if (i % 60 === 0) console.log('  ', s); await sl(500); }
+  await shot('old_4_ставит'); console.log('ошибки игры:', errs.length, errs.slice(0, 3).join(' | ')); if (last !== undefined && !String(last).startsWith('put')) process.exit(2);
 } else {
   await sl(9000); console.log('само предложило:', await state()); await shot('new_2_встреча'); await ev('closeWins(); openLang(false); 1'); await sl(600); await shot('new_3_настройки'); await ev(`$('l_upd').click(); 1`); await sl(4000);
   console.log('проверить обновление:', await ev(`$('tip').dataset.full`), await state()); await ev('closeLang(); 1'); console.log('скорость:', await perf()); await sl(1000); await shot('new_4_двор'); console.log('ошибки игры:', errs.length, errs.slice(0, 3).join(' | '));
