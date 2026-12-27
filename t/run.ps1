@@ -1,4 +1,4 @@
-﻿param([string]$Dir = '', [string]$Fps = '', [int]$Gui = 0, [string]$Old = '3.0.81', [string]$New = '3.0.82')
+﻿param([string]$Dir = '', [string]$Fps = '', [int]$Gui = 0, [string]$Old = '3.0.82', [string]$New = '3.0.83', [int]$Real = 0)   # Real: обновляемся с настоящей страницы, как у человека
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0; $data = "$env:APPDATA\Миссис Пимпл"; $docs = [Environment]::GetFolderPath('MyDocuments') + '\Миссис Пимпл'; $desk = [Environment]::GetFolderPath('Desktop'); $lnk = "$desk\Ферма Миссис Пимпл.lnk"; $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Ферма Миссис Пимпл.lnk"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -52,14 +52,14 @@ $w = (New-Object -ComObject WScript.Shell).CreateShortcut("$desk\farm.lnk"); $w.
 
 # 2. кладём ферму, открываем игру; «страница загрузок» — на этом же компьютере
 New-Item -ItemType Directory -Force $data | Out-Null; Copy-Item t\farm.json "$data\ферма.json"
-$y = "$app\resources\app-update.yml"; Write-Host (Get-Content $y -Raw); (Get-Content $y -Raw) -replace 'url: .*', 'url: http://127.0.0.1:8791' | Set-Content $y -NoNewline
-Start-Process node -ArgumentList 't\srv.js', 'dl' -WindowStyle Hidden
+$y = "$app\resources\app-update.yml"; Write-Host (Get-Content $y -Raw); if (-not $Real) { (Get-Content $y -Raw) -replace 'url: .*', 'url: http://127.0.0.1:8791' | Set-Content $y -NoNewline }
+if (-not $Real) { Start-Process node -ArgumentList 't\srv.js', 'dl' -WindowStyle Hidden }
 Write-Host "в запасе у установщика: $((Get-ChildItem "$env:LOCALAPPDATA\mrs-pimple-updater" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $([int]($_.Length/1MB)) МБ" }) -join ', ')"
 Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; $env:FPS = $Fps; node t\drive.mjs old $out; Start-Sleep 2; Screen 'экран_обновляет'
 
 # 3. ждём, пока игра закроется, обновится и откроется сама
 $t = Get-Date; $ver = ''; for ($i = 0; $i -lt 360; $i++) { Start-Sleep 1; try { $ver = (Get-Content "$app\resources\app\package.json" -Raw -ErrorAction Stop | ConvertFrom-Json).version } catch { $ver = '' }; if ($ver -eq $New -and (Game)) { break } }
-Write-Host "обновление заняло $([int]((Get-Date) - $t).TotalSeconds) с"; Write-Host "скачано: $([Text.Encoding]::UTF8.GetString((Invoke-WebRequest http://127.0.0.1:8791/sum -UseBasicParsing).RawContentStream.ToArray()))"
+Write-Host "обновление заняло $([int]((Get-Date) - $t).TotalSeconds) с"; if (-not $Real) { Write-Host "скачано: $([Text.Encoding]::UTF8.GetString((Invoke-WebRequest http://127.0.0.1:8791/sum -UseBasicParsing).RawContentStream.ToArray()))" }
 Check "файлы новой версии $New" ($ver -eq $New); Check 'игра сама открылась' (Game); Check "в системе версия $New" ((Reg).DisplayVersion -eq $New)
 Check 'папка не изменилась' ((Split-Path (((Reg).UninstallString -split '"')[1])) -eq $app)
 Start-Sleep 45; Screen 'экран_после'
@@ -69,7 +69,7 @@ Get-Process MrsPimple -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseM
 $f = Get-Content "$data\ферма.json" -Raw -Encoding UTF8 | ConvertFrom-Json; Write-Host "ферма: монет $($f.coins), уровень $($f.level), построек $($f.objs.Count), версия $($f.ver)"; Check 'ферма цела' ($f.coins -ge 9000 -and $f.objs.Count -ge 70)
 
 # 4. открываем новую версию ещё раз: больше ничего не предлагает
-$y2 = Get-Content $y -Raw; Write-Host "адрес после обновления: $(($y2 -split "`n" | Select-String 'url:') -join '')"; $y2 -replace 'url: .*', 'url: http://127.0.0.1:8791' | Set-Content $y -NoNewline
+$y2 = Get-Content $y -Raw; Write-Host "адрес после обновления: $(($y2 -split "`n" | Select-String 'url:') -join '')"; if (-not $Real) { $y2 -replace 'url: .*', 'url: http://127.0.0.1:8791' | Set-Content $y -NoNewline }
 Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; node t\drive.mjs new $out
 # второй щелчок по ярлыку: второе окно не открывается
 Start-Process $exe; Start-Sleep 8; $n2 = @(Get-Process MrsPimple -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0).Count; Write-Host "окон: $n2"; Check 'второй запуск не открывает вторую игру' ($n2 -le 1)
@@ -78,7 +78,7 @@ Kill-Game; Write-Host '--- журнал'; Get-Content "$data\обновлени�
 # 5. сама игра на Windows: снимки на экране ноутбука, случайные щелчки, все окна
 Write-Host "экран 1920x1080: код $([W]::Res(1920, 1080)), стало $([Windows.Forms.SystemInformation]::VirtualScreen.Size)"
 $S = @(@('look', "const OUT='$($out -replace '\\', '/')/';", 'farm18', 1200), @('slow', 'const FPS=60, SEK=40;', 'farm18', 400), @('monkey', 'const SEED=171, N=1200;', 'farm18', 900), @('windows', 'const SEED=1, N=1;', 'farm', 1500)); if (-not $Gui) { $S = @(@('slow', 'const FPS=60, SEK=40;', 'farm', 400), @('monkey', 'const SEED=172, N=1200;', 'farm', 900), @('monkey', 'const SEED=5, N=1200;', '', 900)) }
-$j = 0; foreach ($k in $S) { $j++; $d = "$env:RUNNER_TEMP\$($k[0])$j"; New-Item -ItemType Directory -Force $d | Out-Null; if ($k[2]) { Copy-Item "t\$($k[2]).json" "$d\ферма.json" }; Set-Content "$d\s.js" ($k[1] + "`n" + (Get-Content "t\$($k[0]).js" -Raw -Encoding UTF8)) -Encoding UTF8
+if ($Real) { $S = @() }; $j = 0; foreach ($k in $S) { $j++; $d = "$env:RUNNER_TEMP\$($k[0])$j"; New-Item -ItemType Directory -Force $d | Out-Null; if ($k[2]) { Copy-Item "t\$($k[2]).json" "$d\ферма.json" }; Set-Content "$d\s.js" ($k[1] + "`n" + (Get-Content "t\$($k[0]).js" -Raw -Encoding UTF8)) -Encoding UTF8
   $env:MRS_SHOT = "$out\игра_$($k[0])$j.png"; $env:MRS_SCRIPT = "$d\s.js"; $env:MRS_DATA = $d; $env:MRS_W = 1536; $env:MRS_H = 864; $t = Get-Date; $q = Start-Process $exe -ArgumentList '--force-device-scale-factor=1.25' -PassThru -RedirectStandardOutput "$d\o.txt"; $done = $q.WaitForExit($k[3] * 1000); if (-not $done) { Kill-Game }
   $o = (Get-Content "$d\o.txt" -Encoding UTF8 | Where-Object { $_ -match 'РЕЗУЛЬТАТ|ОШИБКА' }) -join ' '; Write-Host "$($k[0]) ($([int]((Get-Date) - $t).TotalSeconds) с): $($o.Substring(0, [Math]::Min(3000, $o.Length)))"; $r = $null; try { $r = ((Get-Content "$d\o.txt" -Encoding UTF8 | Where-Object { $_ -match 'РЕЗУЛЬТАТ ' } | Select-Object -First 1) -replace '^.*?РЕЗУЛЬТАТ ', '') | ConvertFrom-Json } catch { }
   Check "сценарий $($k[0]) дошёл до конца" ($null -ne $r); $n = @(@($r.err) + @($r.errs) + @($r.bad) + @($r.untr) + @($r.stretch) | Where-Object { $_ }); if ($n.Count) { Write-Host "  замечания: $(($n | Select-Object -First 12) -join ' | ')" }; Check "$($k[0]): без замечаний" ($n.Count -eq 0) }
