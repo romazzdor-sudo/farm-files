@@ -9,6 +9,7 @@ on:
       lang: { description: 'ru или uk', default: 'ru' }
       want: { description: '1: окошко установки обязано быть', default: '0' }
       scale: { description: 'масштаб экрана: 0 — 100%, 1 — 125%, 2 — 150%', default: '0' }
+      all: { description: '1: игру ставили для всех пользователей', default: '0' }
 jobs:
   upd:
     runs-on: ${{ matrix.os }}
@@ -24,7 +25,7 @@ jobs:
       - run: gh release download ${{ inputs.oldtag }} --dir dl --repo ${{ github.repository }} --pattern "*${{ inputs.old }}.exe"
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
-      - run: ./t/upd.ps1 -Old '${{ inputs.old }}' -New '${{ inputs.new }}' -Url '${{ inputs.url }}' -Cover ${{ matrix.cover }} -Lang '${{ inputs.lang }}' -Want ${{ inputs.want }} -Scale ${{ inputs.scale }}
+      - run: ./t/upd.ps1 -Old '${{ inputs.old }}' -New '${{ inputs.new }}' -Url '${{ inputs.url }}' -Cover ${{ matrix.cover }} -Lang '${{ inputs.lang }}' -Want ${{ inputs.want }} -Scale ${{ inputs.scale }} -All ${{ inputs.all }}
         shell: pwsh
       - if: always()
         uses: actions/upload-artifact@v7

@@ -1,4 +1,4 @@
-﻿param([string]$Old = '3.0.82', [string]$New = '3.0.83', [string]$Url = '', [int]$Cover = 1, [string]$Lang = 'ru', [int]$Want = 0, [int]$Scale = 0)   # обновление глазами человека: что видно на экране, пока игра обновляется, и вышла ли она потом вперёд. Cover: пока ставится, человек занят другим окном. Want: 1 — окошко установки обязано быть. Scale: масштаб экрана, как на ноутбуках, 1 — 125%, 2 — 150%
+﻿param([string]$Old = '3.0.82', [string]$New = '3.0.83', [string]$Url = '', [int]$Cover = 1, [string]$Lang = 'ru', [int]$Want = 0, [int]$Scale = 0, [int]$All = 0)   # обновление глазами человека: что видно на экране, пока игра обновляется, и вышла ли она потом вперёд. Cover: пока ставится, человек занят другим окном. Want: 1 — окошко установки обязано быть. Scale: масштаб экрана, как на ноутбуках, 1 — 125%, 2 — 150%. All: 1 — игру ставили «для всех пользователей»
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0; $data = "$env:APPDATA\Миссис Пимпл"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -12,7 +12,8 @@ Get-Process WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OOBENetworkConne
 Write-Host "экран: код $([U]::Res(1920, 1080)), стало $([Windows.Forms.SystemInformation]::VirtualScreen.Size)"; [U]::Key(0x1B); Start-Sleep 1; [U]::Click(1500, 400); Start-Sleep 1
 
 if ($Scale) { $d = [U]::Scale($Scale); Write-Host "масштаб экрана: $([int]($d / 0.96))%"; Check 'масштаб экрана сменился' ($d -eq 96 + 24 * $Scale) }
-$p = Start-Process "dl\MrsPimple-Setup-$Old.exe" -ArgumentList '/S' -PassThru; $p.WaitForExit(300000) | Out-Null; $app = "$env:LOCALAPPDATA\Programs\MrsPimple"; $exe = "$app\MrsPimple.exe"; Check "стоит $Old" (Test-Path $exe)
+function Regs { @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Ферма Миссис*' }) }
+$p = Start-Process "dl\MrsPimple-Setup-$Old.exe" -ArgumentList $(if ($All) { '/allusers', '/S' } else { '/S' }) -PassThru; $p.WaitForExit(300000) | Out-Null; $app = if ($All) { Split-Path (@(Regs)[0].UninstallString -split '"')[1] } else { "$env:LOCALAPPDATA\Programs\MrsPimple" }; Write-Host "папка игры: $app"; $exe = "$app\MrsPimple.exe"; Check "стоит $Old" (Test-Path $exe)
 New-Item -ItemType Directory -Force $data | Out-Null; $j = Get-Content t\farm.json -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 60; $j | Add-Member -NotePropertyName lang -NotePropertyValue $Lang -Force; [IO.File]::WriteAllText("$data\ферма.json", ($j | ConvertTo-Json -Depth 60 -Compress))
 $y = "$app\resources\app-update.yml"; if ($Url) { (Get-Content $y -Raw) -replace 'url: .*', "url: $Url" | Set-Content $y -NoNewline }; Write-Host "адрес: $((Get-Content $y | Select-String 'url:') -join '')"
 Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; node t\drive.mjs old $out; Check 'игра начала ставить обновление' ($LASTEXITCODE -eq 0)
@@ -33,6 +34,7 @@ while ($true) {
 Shot '99_конец'; $ver = try { (Get-Content "$app\resources\app\package.json" -Raw | ConvertFrom-Json).version } catch { '' }
 Write-Host ("закрылась через {0:n1} с, открылась через {1:n1} с, пусто {2:n1} с; окошко: {3}" -f $gone, $back, ($back - $gone), $(if ($box.Count) { "с {0:n1} по {1:n1} с" -f $box[0], $boxEnd } else { 'не было' }))
 Check "стоит $New" ($ver -eq $New); Check 'игра сама открылась' ($back -gt 0); Check 'игра вышла вперёд, её видно' ($front -gt 0 -and $under -notlike 'notepad*'); Write-Host ("вышла вперёд через {0:n1} с после открытия{1}" -f ($front - $back), $(if ($under) { "; потом поверх неё появилось чужое окно: $under" } else { ', и осталась впереди' }))
+$r = @(Regs); Write-Host "в системе: $(($r | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion), $(if ($_.PSPath -like '*LOCAL_MACHINE*') { 'для всех' } else { 'для одного' })" }) -join '; ')"; Check 'игра в системе одна, новая' ($r.Count -eq 1 -and $r[0].DisplayVersion -eq $New)
 if ($Want) { Check 'окошко установки было' ($box.Count -gt 0); Check 'окошко не зависало' (-not $hung); Check 'окошко закрылось' (-not [U]::Setup()) }
 Get-Content "$data\обновление.log" -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match 'ставлю|ошибка|!!|To download' } | Select-Object -Last 6 | ForEach-Object { $_.Substring(0, [Math]::Min(220, $_.Length)) }
 Write-Host "ИТОГ: провалов $fail"; exit $fail
