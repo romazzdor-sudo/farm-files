@@ -1,4 +1,4 @@
-﻿param([string]$Old = '3.0.82', [string]$New = '3.0.83', [string]$Url = '', [int]$Cover = 1, [string]$Lang = 'ru', [int]$Want = 0)   # обновление глазами человека: что видно на экране, пока игра обновляется, и вышла ли она потом вперёд. Cover: пока ставится, человек занят другим окном. Want: 1 — окошко установки обязано быть
+﻿param([string]$Old = '3.0.82', [string]$New = '3.0.83', [string]$Url = '', [int]$Cover = 1, [string]$Lang = 'ru', [int]$Want = 0, [int]$Scale = 0)   # обновление глазами человека: что видно на экране, пока игра обновляется, и вышла ли она потом вперёд. Cover: пока ставится, человек занят другим окном. Want: 1 — окошко установки обязано быть. Scale: масштаб экрана, как на ноутбуках, 1 — 125%, 2 — 150%
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0; $data = "$env:APPDATA\Миссис Пимпл"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -11,6 +11,7 @@ Write-Host "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption), про�
 Get-Process WWAHost, UserOOBEBroker, CloudExperienceHostBroker, OOBENetworkConnectionFlow -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 3
 Write-Host "экран: код $([U]::Res(1920, 1080)), стало $([Windows.Forms.SystemInformation]::VirtualScreen.Size)"; [U]::Key(0x1B); Start-Sleep 1; [U]::Click(1500, 400); Start-Sleep 1
 
+if ($Scale) { $d = [U]::Scale($Scale); Write-Host "масштаб экрана: $([int]($d / 0.96))%"; Check 'масштаб экрана сменился' ($d -eq 96 + 24 * $Scale) }
 $p = Start-Process "dl\MrsPimple-Setup-$Old.exe" -ArgumentList '/S' -PassThru; $p.WaitForExit(300000) | Out-Null; $app = "$env:LOCALAPPDATA\Programs\MrsPimple"; $exe = "$app\MrsPimple.exe"; Check "стоит $Old" (Test-Path $exe)
 New-Item -ItemType Directory -Force $data | Out-Null; $j = Get-Content t\farm.json -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 60; $j | Add-Member -NotePropertyName lang -NotePropertyValue $Lang -Force; [IO.File]::WriteAllText("$data\ферма.json", ($j | ConvertTo-Json -Depth 60 -Compress))
 $y = "$app\resources\app-update.yml"; if ($Url) { (Get-Content $y -Raw) -replace 'url: .*', "url: $Url" | Set-Content $y -NoNewline }; Write-Host "адрес: $((Get-Content $y | Select-String 'url:') -join '')"

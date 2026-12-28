@@ -22,6 +22,12 @@ public class U {
   public static string Top() { for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, 2)) { if (!Seen(h)) continue; R r; GetWindowRect(h, out r); if (r.r - r.l < 350 || r.b - r.t < 150) continue; return Name(h); } return "нет"; }
   public static string Setup() { return Setup("MrsPimple-Setup"); }
   public static string Setup(string who) { for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, 2)) { if (!Seen(h) || !Proc(h).StartsWith(who)) continue; R r; GetWindowRect(h, out r); return Name(h) + " " + (r.r - r.l) + "x" + (r.b - r.t) + (IsHungAppWindow(h) ? " ЗАВИСЛО" : ""); } return ""; }
+  // масштаб экрана, как на ноутбуках: 0 — 100%, 1 — 125%, 2 — 150%. Возвращает, сколько стало (96 = 100%, 144 = 150%)
+  [DllImport("user32.dll", EntryPoint = "SystemParametersInfo")] static extern bool Spi(int a, int b, IntPtr c, int d);
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(long p, int f);
+  [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int t, out int x, out int y);
+  public static int Scale(int step) { SetThreadDpiAwarenessContext((IntPtr)(-4)); Spi(0x9F, step, IntPtr.Zero, 1); System.Threading.Thread.Sleep(3000); int x = 0, y = 0; GetDpiForMonitor(MonitorFromPoint(0, 1), 0, out x, out y); return x; }
   public static void Max(IntPtr h) { ShowWindow(h, 3); }
   public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   public static void Key(byte k) { keybd_event(k, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(30); keybd_event(k, 0, 2, UIntPtr.Zero); }
