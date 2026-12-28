@@ -1,4 +1,4 @@
-// 27.12: игра не должна замирать. Движок (PIXI) после одной ошибки в кадре больше не просит следующий: картинка стоит до перезапуска.
+// игра не должна замирать. Движок (PIXI) после одной ошибки в кадре больше не просит следующий: картинка стоит до перезапуска.
 // 1) миссис Пимпл срезала куст при 3 кадрах в секунду; 2) срезала, и в ту же секунду окно свернули; 3) случайная ошибка в шаге игры; 4) в сцене осталась потерянная картинка
 const z = ms => new Promise(r => setTimeout(r, ms)), errs = [], bad = [], R = {}; window.addEventListener('error', e => errs.push(String(e.message).slice(0, 160))); const ce = console.error; console.error = (...a) => { errs.push('console ' + a.map(x => x && x.message || x).join(' ').slice(0, 160)); };
 await z(3500); for (let i = 0; i < 6; i++) { try { closeWins(); } catch (e) {} await z(60); } S.fairIn = 9999; nextCust = 9999; S.wx = null; clockOverride = 12; S.guide = 'done';

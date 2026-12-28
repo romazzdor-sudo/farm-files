@@ -12,15 +12,15 @@ jobs:
           - { os: windows-latest, dir: '', fps: '', gui: 1 }
           - { os: windows-latest, dir: 'C:\Игры и прочее', fps: '4', gui: 0 }
           - { os: windows-11-arm, dir: '', fps: '', gui: 1 }
-          - { os: windows-latest, dir: '', fps: '', gui: 0, url: 'https://github.com/${{ github.repository }}/releases/download/v3.0.83' }
+          - { os: windows-latest, dir: '', fps: '', gui: 0, url: 'https://github.com/${{ github.repository }}/releases/download/v3.0.84' }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: |
-          gh release download test-82 --dir dl --repo ${{ github.repository }} --pattern "*3.0.82*"
-          gh release download v3.0.83 --dir dl --repo ${{ github.repository }} --clobber
+          gh release download v3.0.83 --dir dl --repo ${{ github.repository }} --pattern "*3.0.83*"
+          gh release download v3.0.84 --dir dl --repo ${{ github.repository }} --clobber
           Get-ChildItem dl | Select-Object Name, Length
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh

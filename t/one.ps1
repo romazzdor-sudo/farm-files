@@ -1,4 +1,4 @@
-﻿param([string]$Name = 'look', [string]$Farm = 'farm18', [string]$New = '3.0.83')
+﻿param([string]$Name = 'look', [string]$Farm = 'farm18', [string]$New = '3.0.84')
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'

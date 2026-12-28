@@ -1,4 +1,4 @@
-// 26.12: успеть ли каждое задание на время. Ферма самая скромная для своего уровня (3 курицы, 2 коровы, без улучшений), курятник, коровник, ульи и грядки пустые.
+// успеть ли каждое задание на время. Ферма самая скромная для своего уровня (3 курицы, 2 коровы, без улучшений), курятник, коровник, ульи и грядки пустые.
 // Играет «человек»: одно дело за раз, 1,2 с на раздумье. Настоящие правила игры, время идёт быстро (sim + сдвиг часов).
 const z=ms=>new Promise(r=>setTimeout(r,ms)), errs=[], bad=[], log=[]; window.addEventListener('error',e=>errs.push(String(e.message))); window.addEventListener('unhandledrejection',e=>errs.push('R '+String(e.reason&&e.reason.message||e.reason)));
 await z(3500); clockOverride=12; try{ closeWins(); }catch(e){} for(let i=0;i<8;i++){ try{ closeWins(); }catch(e){} await z(100); }
