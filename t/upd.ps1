@@ -16,10 +16,12 @@ function Regs { @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVers
 $p = Start-Process "dl\MrsPimple-Setup-$Old.exe" -ArgumentList $(if ($All) { '/allusers', '/S' } else { '/S' }) -PassThru; $p.WaitForExit(300000) | Out-Null; $app = if ($All) { Split-Path (@(Regs)[0].UninstallString -split '"')[1] } else { "$env:LOCALAPPDATA\Programs\MrsPimple" }; Write-Host "папка игры: $app"; $exe = "$app\MrsPimple.exe"; Check "стоит $Old" (Test-Path $exe)
 New-Item -ItemType Directory -Force $data | Out-Null; $j = Get-Content t\farm.json -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 60; $j | Add-Member -NotePropertyName lang -NotePropertyValue $Lang -Force; [IO.File]::WriteAllText("$data\ферма.json", ($j | ConvertTo-Json -Depth 60 -Compress))
 $y = "$app\resources\app-update.yml"; if ($Url) { (Get-Content $y -Raw) -replace 'url: .*', "url: $Url" | Set-Content $y -NoNewline }; Write-Host "адрес: $((Get-Content $y | Select-String 'url:') -join '')"
-Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; node t\drive.mjs old $out; Check 'игра начала ставить обновление' ($LASTEXITCODE -eq 0)
+Start-Process $exe -ArgumentList '--remote-debugging-port=9333'; for ($i = 0; $i -lt 60 -and -not (Game); $i++) { Start-Sleep 1 }
+$drv = Start-Process node -ArgumentList 't\drive.mjs', 'old', "`"$out`"" -NoNewWindow -PassThru; $null = $drv.Handle; $w0 = Get-Date; $d0 = $null   # нажимает «Обновить» сам по себе, а мы с этой же секунды смотрим на экран
+while ((Game) -and ((Get-Date) - $w0).TotalSeconds -lt 900) { if ($drv.HasExited) { if ($drv.ExitCode) { break }; if (-not $d0) { $d0 = Get-Date } elseif (((Get-Date) - $d0).TotalSeconds -gt 90) { break } }; Start-Sleep -Milliseconds 100 }
 
 # смотрим на экран, как человек
-$t0 = Get-Date; $was = ''; $n = 0; $gone = 0; $box = @(); $back = 0; $busy = $false; $last = -9; $hung = $false; $front = 0; $under = ''   # front: когда игра вышла вперёд; under: что потом легло поверх неё
+$t0 = Get-Date; $was = ''; $n = 0; $gone = if (Game) { 0 } else { 0.001 }; $box = @(); $back = 0; $busy = $false; $last = -9; $hung = $false; $front = 0; $under = ''   # front: когда игра вышла вперёд; under: что потом легло поверх неё
 while ($true) {
   $s = ((Get-Date) - $t0).TotalSeconds; $g = Game; $w = [U]::Setup(); if ($w) { if (-not $box.Count) { $box += $s }; $boxEnd = $s; if ($w -like '*ЗАВИСЛО') { $hung = $true } }
   if (-not $g -and -not $gone) { $gone = $s }
@@ -28,11 +30,12 @@ while ($true) {
   $top = [U]::Top(); if ($back) { if ($top -like 'MrsPimple «*') { if (-not $front) { $front = $s }; $under = '' } elseif ($front -and -not $under) { $under = $top } }
   $st = "игра: $(if ($g) { 'открыта' } else { 'закрыта' }) | впереди: $top | активно: $([U]::Fg()) | окошко: $(if ($w) { $w } else { 'нет' })"
   if ($st -ne $was) { $was = $st; Write-Host ("{0,6:n1} с  {1}" -f $s, $st) }
-  if ($s - $last -ge 4) { $last = $s; $n++; Shot ("{0:d2}_{1:d3}с" -f $n, [int]$s) }
+  if ($s - $last -ge $(if ($s -lt 20) { 2 } else { 4 })) { $last = $s; $n++; Shot ("{0:d2}_{1:d3}с" -f $n, [int]$s) }
   if (($back -and $s - $back -gt 40) -or $s -gt 420) { break }; Start-Sleep -Milliseconds 400
 }
+$drv.WaitForExit(60000) | Out-Null; Check 'игра начала ставить обновление' ($gone -gt 0 -and $drv.ExitCode -eq 0)
 Shot '99_конец'; $ver = try { (Get-Content "$app\resources\app\package.json" -Raw | ConvertFrom-Json).version } catch { '' }
-Write-Host ("закрылась через {0:n1} с, открылась через {1:n1} с, пусто {2:n1} с; окошко: {3}" -f $gone, $back, ($back - $gone), $(if ($box.Count) { "с {0:n1} по {1:n1} с" -f $box[0], $boxEnd } else { 'не было' }))
+Write-Host ("игра закрылась в {0:HH:mm:ss}; после этого: окошко {1}, игра открылась через {2:n1} с" -f $t0, $(if ($box.Count) { "с {0:n1} по {1:n1} с" -f $box[0], $boxEnd } else { 'не появлялось' }), $back)
 Check "стоит $New" ($ver -eq $New); Check 'игра сама открылась' ($back -gt 0); Check 'игра вышла вперёд, её видно' ($front -gt 0 -and $under -notlike 'notepad*'); Write-Host ("вышла вперёд через {0:n1} с после открытия{1}" -f ($front - $back), $(if ($under) { "; потом поверх неё появилось чужое окно: $under" } else { ', и осталась впереди' }))
 $r = @(Regs); Write-Host "в системе: $(($r | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion), $(if ($_.PSPath -like '*LOCAL_MACHINE*') { 'для всех' } else { 'для одного' })" }) -join '; ')"; Check 'игра в системе одна, новая' ($r.Count -eq 1 -and $r[0].DisplayVersion -eq $New)
 if ($Want) { Check 'окошко установки было' ($box.Count -gt 0); Check 'окошко не зависало' (-not $hung); Check 'окошко закрылось' (-not [U]::Setup()) }

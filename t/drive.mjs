@@ -5,7 +5,8 @@ let page; for (let i = 0; i < 90 && !page; i++) { try { page = (await (await fet
 if (!page) { console.log('ИГРА НЕ ОТКРЫЛАСЬ'); process.exit(1); }
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 0; const wait = new Map(), errs = []; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { wait.get(d.id)?.(d); wait.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); };
-const call = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => { if (wait.delete(n)) r({ timeout: true }); }, 30000); });
+ws.onclose = () => { for (const r of wait.values()) r({ closed: true }); wait.clear(); };   // игра закрылась: ждать ответа больше не от кого
+const call = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); if (ws.readyState !== 1) { wait.delete(n); return r({ closed: true }); } ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => { if (wait.delete(n)) r({ timeout: true }); }, 30000); });
 const ev = async e => { const r = await call('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); return r.result?.exceptionDetails ? 'ОШИБКА ' + (r.result.exceptionDetails.exception?.description || '') : r.result?.result?.value; };
 const shot = async n => { const r = await call('Page.captureScreenshot', { format: 'png' }); if (r.result?.data) fs.writeFileSync(out + '/' + n + '.png', Buffer.from(r.result.data, 'base64')); };
 await call('Runtime.enable'); await call('Page.enable');
