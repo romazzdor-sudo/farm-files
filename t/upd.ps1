@@ -2,39 +2,7 @@
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0; $data = "$env:APPDATA\Миссис Пимпл"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -TypeDefinition @'
-using System; using System.Text; using System.Diagnostics; using System.Runtime.InteropServices;
-public class U {
-  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
-  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
-  [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr h);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-  [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
-  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
-  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
-  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-  [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
-  [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
-  static string Proc(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); try { return Process.GetProcessById((int)p).ProcessName; } catch { return "?"; } }
-  static string Name(IntPtr h) { if (h == IntPtr.Zero) return "нет"; var t = new StringBuilder(200); GetWindowText(h, t, 200); return Proc(h) + " «" + t + "»"; }
-  static bool Seen(IntPtr h) { if (!IsWindowVisible(h) || IsIconic(h)) return false; int c = 0; DwmGetWindowAttribute(h, 14, out c, 4); return c == 0; }
-  public static string Fg() { return Name(GetForegroundWindow()); }
-  public static string Top() { for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, 2)) { if (!Seen(h)) continue; R r; GetWindowRect(h, out r); if (r.r - r.l < 350 || r.b - r.t < 150) continue; return Name(h); } return "нет"; }
-  public static string Setup() { for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, 2)) { if (!Seen(h) || !Proc(h).StartsWith("MrsPimple-Setup")) continue; R r; GetWindowRect(h, out r); return Name(h) + " " + (r.r - r.l) + "x" + (r.b - r.t) + (IsHungAppWindow(h) ? " ЗАВИСЛО" : ""); } return ""; }
-  public static void Max(IntPtr h) { ShowWindow(h, 3); }
-  public static void Click(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
-  public static void Key(byte k) { keybd_event(k, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(30); keybd_event(k, 0, 2, UIntPtr.Zero); }
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string a; public short b, c, size, d; public int fields, px, py, o1, o2; public short e, f, g, h, i; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string j; public short k; public int bpp, w, he, l, hz, m, n, p, q, r, s, t, u; }
-  [DllImport("user32.dll")] static extern int EnumDisplaySettings(string d, int m, ref DM dm);
-  [DllImport("user32.dll")] static extern int ChangeDisplaySettings(ref DM dm, int f);
-  public static int Res(int w, int h) { var dm = new DM(); dm.size = (short)Marshal.SizeOf(typeof(DM)); if (EnumDisplaySettings(null, -1, ref dm) == 0) return -99; dm.w = w; dm.he = h; dm.fields = 0x80000 | 0x100000; return ChangeDisplaySettings(ref dm, 0); }
-}
-'@
+Add-Type -TypeDefinition (Get-Content t\u.cs -Raw -Encoding UTF8)
 $jpg = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $ep = New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 85L
 function Check($name, $ok) { if ($ok) { Write-Host "OK   $name" } else { Write-Host "FAIL $name"; $script:fail++ } }
 function Shot($n) { try { $b = [Windows.Forms.SystemInformation]::VirtualScreen; $m = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $m.Save("$out\$n.jpg", $jpg, $ep); $g.Dispose(); $m.Dispose() } catch { Write-Host "экран не снят: $_" } }

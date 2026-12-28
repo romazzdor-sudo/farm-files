@@ -1,0 +1,20 @@
+name: okno
+on: workflow_dispatch
+jobs:
+  okno:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-latest, windows-11-arm] }
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      - run: gh release download test --dir dl --repo ${{ github.repository }} --pattern "okno-test.exe"
+        env: { GH_TOKEN: '${{ github.token }}' }
+        shell: pwsh
+      - run: ./t/okno.ps1
+        shell: pwsh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "okno-${{ matrix.os }}", path: out }
