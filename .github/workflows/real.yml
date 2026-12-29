@@ -6,13 +6,13 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { os: [windows-latest, windows-11-arm], old: ['3.0.83', '3.0.82'] }
+      matrix: { os: [windows-latest, windows-11-arm], old: ['3.0.84', '3.0.83', '3.0.82'] }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: gh release download ${{ matrix.old == '3.0.82' && 'test-82' || 'v3.0.83' }} --dir dl --repo ${{ github.repository }} --pattern "*${{ matrix.old }}.exe"
+      - run: gh release download ${{ matrix.old == '3.0.82' && 'test-82' || format('v{0}', matrix.old) }} --dir dl --repo ${{ github.repository }} --pattern "*${{ matrix.old }}.exe"
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
       - run: ./t/run.ps1 -Real 1 -Old '${{ matrix.old }}'

@@ -23,6 +23,7 @@ while ((Game) -and ((Get-Date) - $w0).TotalSeconds -lt 900) { if ($drv.HasExited
 # смотрим на экран, как человек
 $t0 = Get-Date; $was = ''; $n = 0; $gone = if (Game) { 0 } else { 0.001 }; $box = @(); $back = 0; $busy = $false; $last = -9; $hung = $false; $front = 0; $under = ''   # front: когда игра вышла вперёд; under: что потом легло поверх неё
 while ($true) {
+  Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue   # окно самого сервера, у человека его нет: ложится поверх игры
   $s = ((Get-Date) - $t0).TotalSeconds; $g = Game; $w = [U]::Setup(); if ($w) { if (-not $box.Count) { $box += $s }; $boxEnd = $s; if ($w -like '*ЗАВИСЛО') { $hung = $true } }
   if (-not $g -and -not $gone) { $gone = $s }
   if ($gone -and $Cover -and -not $busy) { $busy = $true; Start-Process notepad; for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; $np = Get-Process notepad, Notepad -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1; if ($np) { break } }; if ($np) { [U]::Max($np.MainWindowHandle); Start-Sleep 1; [U]::Click(900, 600); foreach ($k in 72, 69, 76, 76, 79) { [U]::Key($k) } } else { Write-Host 'блокнот не открылся' } }

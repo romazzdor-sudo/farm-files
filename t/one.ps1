@@ -1,4 +1,4 @@
-﻿param([string]$Name = 'look', [string]$Farm = 'farm18', [string]$New = '3.0.84')
+﻿param([string]$Name = 'look', [string]$Farm = 'farm18', [string]$New = '3.0.85')
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'
@@ -20,7 +20,7 @@ $p = Start-Process "dl\MrsPimple-Setup-$New.exe" -ArgumentList '/S' -PassThru; $
 Start-Sleep 5; Get-Process MrsPimple -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Write-Host "экран: код $([W]::Res(1920, 1080)), стало $([Windows.Forms.SystemInformation]::VirtualScreen.Size)"
 $d = "$env:RUNNER_TEMP\one"; New-Item -ItemType Directory -Force $d | Out-Null; if ($Farm) { Copy-Item "t\$Farm.json" "$d\ферма.json" }
-$pre = if ($Name -eq 'look') { "const OUT='$($out -replace '\\', '/')/';" } elseif ($Name -eq 'slow') { 'const FPS=60, SEK=40;' } else { 'const SEED=7, N=1200;' }
+$pre = if ($Name -in 'look', 'ny') { "const OUT='$($out -replace '\\', '/')/';" } elseif ($Name -eq 'slow') { 'const FPS=60, SEK=40;' } else { 'const SEED=7, N=1200;' }
 Set-Content "$d\s.js" ($pre + "`n" + (Get-Content "t\$Name.js" -Raw -Encoding UTF8)) -Encoding UTF8
 $env:MRS_SHOT = "$out\игра.png"; $env:MRS_SCRIPT = "$d\s.js"; $env:MRS_DATA = $d; $env:MRS_W = 1536; $env:MRS_H = 864
 $q = Start-Process $exe -ArgumentList '--force-device-scale-factor=1.25' -PassThru -RedirectStandardOutput "$d\o.txt"; if (-not $q.WaitForExit(1200000)) { Get-Process MrsPimple -ErrorAction SilentlyContinue | Stop-Process -Force }

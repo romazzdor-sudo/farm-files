@@ -2,7 +2,7 @@ name: one
 on:
   workflow_dispatch:
     inputs:
-      name: { description: 'look, slow, monkey, windows', default: 'look' }
+      name: { description: 'look, slow, monkey, windows, ny', default: 'look' }
 jobs:
   one:
     runs-on: windows-latest
@@ -10,7 +10,7 @@ jobs:
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
-      - run: gh release download v3.0.84 --dir dl --pattern "*.exe" --repo ${{ github.repository }}
+      - run: gh release download v3.0.85 --dir dl --pattern "*.exe" --repo ${{ github.repository }}
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
       - run: ./t/one.ps1 -Name '${{ inputs.name }}'
