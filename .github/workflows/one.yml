@@ -2,7 +2,7 @@ name: one
 on:
   workflow_dispatch:
     inputs:
-      name: { description: 'look, slow, monkey, windows, ny', default: 'look' }
+      name: { description: 'look, slow, monkey, windows, ny, ny2', default: 'look' }
 jobs:
   one:
     runs-on: windows-latest
