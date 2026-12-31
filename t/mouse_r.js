@@ -1,11 +1,13 @@
 // поворот украшений: готовит пустое поле, мышкой водит mouse_r.mjs
 prep(); S.level=20; S.meadowOpen=true; S.coins=999999; S.store=[]; S.guide='done'; S.rotHint=true; S.daily=null; S.fairIn=9999; nextCust=9999;
 const PL={house:[9,9],barn:[14,9],well:[19,9],doghouse:[22,9],barrel:[25,9],notice:[27,9],stall:[29,9],mill:[33,9]}; S.objs=S.objs.filter(o=>PL[o.type]||RELICS[o.type]); for(const o of S.objs) if(PL[o.type]){ [o.gx,o.gy]=PL[o.type]; delete o.rot; } S.objs=S.objs.filter(o=>!RELICS[o.type]||!(o.gx>12&&o.gx<36&&o.gy>13&&o.gy<37)); S.obstacles=[]; decorList=[]; gridCache=null; for(const [id,v] of [...views]){ objLayer.removeChild(v); v.destroy({children:true}); views.delete(id); } syncViews(); terrSync(true); pm.gx=20;pm.gy=13.5; refresh(); await sleep(400);
+openSq('36,32'); S.objs=S.objs.filter(o=>o.type!=='willow'); syncViews(); refresh();   // ива двигается, когда её участок расчищен
 const BASE=new Set(S.objs.map(o=>o.id)); t.enterBuild(); await sleep(300);
 window.__zclear=()=>{ bClear(); if(carry){carry=null;ghostOff();} S.objs=S.objs.filter(o=>BASE.has(o.id)); S.store=[]; undoStack=[]; gridCache=null; syncViews(); refresh(); return S.objs.length; };
 window.__take=(ty,rot)=>{ takeNew({type:ty,isNew:true}); return carry&&carry.type; };
 window.__drop=()=>{ if(carry){carry=null;ghostOff();} bClear(); refresh(); return 1; };
-window.__put=(ty,x,y,rot)=>{ const o={id:S.nextId++,type:ty,gx:x,gy:y}; if(rot) o.rot=rot; try{initProd(o)}catch(e){} S.objs.push(o); syncViews(); refresh(); return o.id; };
+window.__put=(ty,x,y,rot)=>{ const o={id:S.nextId++,type:ty,gx:x,gy:y}; if(rot) o.rot=rot; if(/^wf/.test(ty)) o.src=x+','+y;   // у лугового цветка всегда есть клетка, где он вырос
+  try{initProd(o)}catch(e){} S.objs.push(o); syncViews(); refresh(); return o.id; };
 window.__go=(gx,gy,z)=>{centerOn(gx,gy,z); return cam.z;}; window.__xy=(gx,gy)=>{const c=iso(gx,gy); return [cam.x+c.x*cam.z,cam.y+c.y*cam.z];};
 window.__f=()=>S.objs.filter(o=>isFence(o.type)).map(o=>[o.type,o.gx,o.gy,o.id]); window.__cost=()=>S.coins; window.__un=()=>undoStack.length;
 window.__clean=on=>{ for(const e of document.body.children) if(e!==app.canvas&&e.tagName!=='SCRIPT'&&!e.contains(app.canvas)) e.style.visibility=on?'hidden':''; $('tip').style.display='none'; return 1; };
@@ -23,4 +25,4 @@ window.__gpic=()=>{ if(!ghostSp||!ghostSp.visible) return null; const t=ghostSp.
 window.__undoBtn=()=>{const e=$('undo')||document.querySelector('[id*=undo]'); if(!e) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2];};
 window.__save=()=>{const d=JSON.parse(JSON.stringify(S)); normalizeSave(d); return d.objs?d.objs.filter(o=>!BASE.has(o.id)).map(o=>o.type+':'+(o.rot||0)).join():'нет';};
 window.__card=ty=>{const b=[...document.querySelectorAll('#shelf [data-t], #shelf .card, #shelf button')].filter(e=>(e.dataset.t||'')===ty); return b.length;};
-window.__errs=errs; window.__ready=true; for(let i=0;i<12000&&!window.__stop;i++) await sleep(100); r.конец=!!window.__stop; return fin();
+window.__errs=errs; window.__ready=true; for(let i=0;i<36000&&!window.__stop;i++) await sleep(100); r.конец=!!window.__stop; return fin();
