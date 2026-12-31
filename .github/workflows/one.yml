@@ -2,15 +2,18 @@ name: one
 on:
   workflow_dispatch:
     inputs:
-      name: { description: 'look, slow, monkey, windows, ny, ny2', default: 'look' }
+      name: { description: 'одна проверка или несколько через запятую: look, slow, monkey, windows, freeze, ny, ny2, fix86, row86, cards86, look86, mouse_b, mouse_s, mouse_r', default: 'look' }
 jobs:
   one:
+    name: ${{ inputs.name }}
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
-      - run: gh release download v3.0.85 --dir dl --pattern "*.exe" --repo ${{ github.repository }}
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: gh release download v3.0.86 --dir dl --pattern "*.exe" --repo ${{ github.repository }}
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: pwsh
       - run: ./t/one.ps1 -Name '${{ inputs.name }}'

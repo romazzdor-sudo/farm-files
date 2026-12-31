@@ -1,4 +1,4 @@
-﻿param([string]$Dir = '', [string]$Fps = '', [int]$Gui = 0, [string]$Old = '3.0.84', [string]$New = '3.0.85', [int]$Real = 0, [string]$Url = '')   # Real: обновляемся с настоящей страницы, как у человека; Url: с другого адреса (пробный выпуск на GitHub)
+﻿param([string]$Dir = '', [string]$Fps = '', [int]$Gui = 0, [string]$Old = '3.0.85', [string]$New = '3.0.86', [int]$Real = 0, [string]$Url = '')   # Real: обновляемся с настоящей страницы, как у человека; Url: с другого адреса (пробный выпуск на GitHub)
 $ErrorActionPreference = 'Continue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONUTF8 = 1
 $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null; $fail = 0; $data = "$env:APPDATA\Миссис Пимпл"; $docs = [Environment]::GetFolderPath('MyDocuments') + '\Миссис Пимпл'; $desk = [Environment]::GetFolderPath('Desktop'); $lnk = "$desk\Ферма Миссис Пимпл.lnk"; $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Ферма Миссис Пимпл.lnk"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing

@@ -6,7 +6,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { os: [windows-latest, windows-11-arm], old: ['3.0.84', '3.0.83', '3.0.82'] }
+      matrix: { os: [windows-latest, windows-11-arm], old: ['3.0.85', '3.0.84', '3.0.83', '3.0.82'] }
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@v7
