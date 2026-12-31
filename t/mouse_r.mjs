@@ -1,0 +1,33 @@
+// настоящая мышка поворачивает каждое украшение: кнопка, правая кнопка, клавиша R, отмена, склад и обратно
+const sl=ms=>new Promise(r=>setTimeout(r,ms)); let page; for(let i=0;i<160&&!page;i++){ try{ page=(await (await fetch('http://127.0.0.1:9333/json/list')).json()).find(p=>p.type==='page'); }catch{} if(!page) await sl(500); }
+if(!page){ console.log('окно не открылось'); process.exit(1); }
+const ws=new WebSocket(page.webSocketDebuggerUrl); await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;}); let id=0; const wait=new Map(); ws.onmessage=m=>{const d=JSON.parse(m.data); if(d.id){wait.get(d.id)?.(d);wait.delete(d.id);}};
+const call=(method,params={})=>new Promise(r=>{const n=++id; wait.set(n,r); ws.send(JSON.stringify({id:n,method,params})); setTimeout(()=>r({}),30000);});
+const ev=async e=>{const r=await call('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true}); return r.result?.exceptionDetails?'ОШИБКА '+(r.result.exceptionDetails.exception?.description||''):r.result?.result?.value;};
+for(let i=0;i<240;i++){ const v=await ev('window.__ready||false'); if(v) { if(v!==true) console.log(v); break; } await sl(500); }
+const J=JSON.stringify, M=(type,x,y,o={})=>call('Input.dispatchMouseEvent',{type,x:Math.round(x),y:Math.round(y),button:'none',...o});
+const xy=(gx,gy)=>ev(`__xy(${gx},${gy})`);
+const click=async(p,b='left')=>{ await M('mouseMoved',p[0]-14,p[1]-9); await sl(40); await M('mouseMoved',...p); await sl(90); await M('mousePressed',...p,{button:b,buttons:b==='left'?1:2,clickCount:1}); await sl(55); await M('mouseReleased',...p,{button:b,clickCount:1}); await sl(80); };
+const key=async(code,k,vk)=>{ await call('Input.dispatchKeyEvent',{type:'keyDown',code,key:k,windowsVirtualKeyCode:vk}); await sl(40); await call('Input.dispatchKeyEvent',{type:'keyUp',code,key:k,windowsVirtualKeyCode:vk}); await sl(120); };
+const mir=s=>s.split('/').map(r=>r.split('').reverse().join('')).join('/'), diff=(a,b)=>{let n=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) n++; return n;};
+const T=await ev('__types()'), only=process.env.ONLY?process.env.ONLY.split(','):T, bad=[]; const no=(t,s)=>{ bad.push(t+': '+s); console.log('   БЕДА',t,s); };
+let n=0; for(const ty of only){ n++; await ev('__zclear()'); await ev('__toasts()'); await ev('__go(24,24,1)'); const id=await ev(`__put('${ty}',24,24)`); await sl(420); const seq=[], H={};
+  const st=async()=>ev('__st()'), rot=async()=>((await ev(`__find('${ty}')`))||[])[3], pic=async()=>((await ev(`__pic(${id})`))||[]);
+  // 1. выбрать щелчком, кнопка «Повернуть» четыре раза
+  let p=await ev(`__spot(${id})`); if(!p){ no(ty,'не нашла, куда щёлкнуть'); continue; } await click(p); await sl(620); let s=await st(); if(s.sel!==id) no(ty,'щелчок не выбрал'); if(!/rot/.test(s.menu)) no(ty,'нет кнопки «Повернуть»: '+s.menu);
+  H[0]=await ev(`__hits(${id})`); const P0=await pic();
+  for(let i=1;i<=4;i++){ const k=await ev(`__key('rot')`); if(!k){ no(ty,'кнопка пропала на '+i); break; } await click(k); await sl(560); const r=await rot(); if((r||0)!==i%4) no(ty,`кнопка: ждала ${i%4}, а стоит ${r}`); const q=await pic(); seq.push(q[0]); H[i%4]=await ev(`__hits(${id})`); }
+  const d01=diff(H[1]||'',mir(H[0]||'')), d23=diff(H[3]||'',mir(H[2]||'')); if(d01>40||d23>40) no(ty,`щелчки не совпадают с зеркалом: ${d01} и ${d23} точек из 576`);
+  // 2. закрыть выбор, правая кнопка по вещи
+  const x=await ev(`__key('x')`); if(x) await click(x); await sl(520); p=await ev(`__spot(${id})`); await click(p,'right'); await sl(420); if(await rot()!==1) no(ty,'правая кнопка не повернула: '+await rot());
+  // 3. взять в руку, клавиша R, поставить рядом
+  p=await ev(`__spot(${id})`); await click(p); await sl(950); p=await ev(`__spot(${id})`); await click(p); await sl(500); s=await st(); if(!s.carry) { no(ty,'второй щелчок не взял в руку '+JSON.stringify(s)); continue; } await key('KeyR','r',82); s=await st(); if(!s.carry||s.carry[1]!==2) no(ty,'R в руке: '+JSON.stringify(s.carry));
+  const q=await ev('__xy(28.5,25.5)'); await M('mouseMoved',q[0]-40,q[1]-20); await sl(60); await M('mouseMoved',...q); await sl(160); const g=await ev('__gpic()'); if(!g) no(ty,'копии в руке не видно'); await click(q); await sl(700); const F=await ev(`__find('${ty}')`); if(!F||F[3]!==2||(F[1]===24&&F[2]===24)) no(ty,'не поставилась повёрнутой: '+JSON.stringify(F)); const P2=await pic();
+  // 4. сохранение, отмена, склад и обратно
+  const sv=await ev('__save()'); if(!sv.includes(ty+':2')) no(ty,'в сохранении не та сторона: '+sv); const ub=await ev('__undoBtn()'); await click(ub); await sl(500); const U=await ev(`__find('${ty}')`); if(!U||U[1]!==24||U[2]!==24||U[3]!==1) no(ty,'«Отмена» вернула не так: '+JSON.stringify(U));
+  await click(ub); await sl(400); p=await ev(`__spot(${id})`); await click(p,'right'); await sl(400); p=await ev(`__spot(${id})`); await click(p,'right'); await sl(400); const r2=await rot(); p=await ev(`__spot(${id})`); await click(p); await sl(620); const k=await ev(`__key('store')`); let back='—'; if(k){ await click(k); await sl(500); s=await st(); if(!s.store.includes(ty+r2)) no(ty,'на складе не та сторона: '+s.store); await ev(`(()=>{shelfTab='store';refresh();return 1})()`); await sl(200); const c=await ev(`(()=>{const e=document.querySelector('#shelf .item.store'); if(!e) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2];})()`); if(!c) no(ty,'нет карточки на складе'); else { await click(c); await sl(300); s=await st(); if(!s.carry||s.carry[1]!==r2) no(ty,'со склада взяла не той стороной: '+JSON.stringify(s.carry)+' ждала '+r2); const z=await ev('__xy(24.5,24.5)'); await M('mouseMoved',z[0]-40,z[1]-30); await sl(60); await M('mouseMoved',...z); await sl(120); await click(z); await sl(600); const B=await ev(`__find('${ty}')`); back=B?B[3]:'нет'; if(!B||B[3]!==r2) no(ty,'вернулась со склада не так: '+JSON.stringify(B)); } } else no(ty,'нет кнопки «На склад»');
+  console.log(String(n).padStart(2),ty.padEnd(11),'картинки',P0[0],seq.join(' '),'| зеркало',d01,d23,'| в руке',g&&g[0],'| со склада',back,'| говорит:',await ev('__toasts()')||'ничего');
+}
+// теснота: вещь 2×1 рядом с другой
+await ev('__zclear()'); await ev('__toasts()'); await ev('__go(24,24,1)'); const a=await ev(`__put('sign',24,24)`); await ev(`__put('tub',24,25)`); await sl(400); let p=await ev(`__spot(${a})`); await click(p,'right'); await sl(400); console.log('тесно: осталась',JSON.stringify(await ev(`__find('sign')`)),'говорит:',await ev('__toasts()'));
+console.log('БЕД',bad.length,bad.join(' || ')); console.log('ошибки',J(await ev('__errs'))); await ev('window.__stop=true'); await sl(1200); process.exit(0);
